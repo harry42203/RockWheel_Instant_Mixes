@@ -63,6 +63,12 @@ If you're halfway through a playlist and feel like hearing a whole album, hold S
 
 Give a song five stars on the iPod and it appears in your five-star smart playlist, even if you sideloaded the song. You can also make and name your own playlists on the iPod.
 
+## Instant Mix
+
+Pick a song and RockWheel keeps playing songs that sound like it, for as long as you listen. Which songs sound alike comes from [harmonie](https://github.com/mxschll/harmonie), which analyses your music on a computer or a home server. A script turns its analysis into a small file for the iPod, so nothing heavy runs on the iPod itself. See [Instant Mix in detail](docs/advanced.md#instant-mix-in-detail).
+
+Hold Select on a song anywhere (Music's lists, Search, a playlist, Up Next or Cover Flow) and choose **Start Instant Mix**. Turn on **Instant Mix** in Settings, under Shuffle and Repeat, and choosing a song in Songs or Search starts its mix straight away. The same switch is in the Now Playing menu, with **Start Instant Mix** for the song playing. A mix is an ordinary list in Up Next: Play Next and Play Last work in it, and it goes on after a restart. Songs harmonie hasn't analysed play as they always have.
+
 ## Podcasts and audiobooks
 
 Episodes and audiobooks can play up to twice as fast. You can sort shows by name or by their newest episode. Episodes you sideloaded can be deleted on the iPod, one at a time or all of a show's played episodes at once.

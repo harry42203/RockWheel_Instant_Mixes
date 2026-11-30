@@ -488,6 +488,26 @@ Settings › Playback › Last.fm is on by default. The iPod then keeps `/.scrob
 
 You can use any other uploader that reads `.scrobbler.log` instead, or turn Last.fm off on the iPod.
 
+## Instant Mix in detail
+
+Instant Mix reads `.rockbox/instant_mix.dat`, a list of each song's closest matches, made from a [harmonie](https://github.com/mxschll/harmonie) database by `tools/instant_mix.py`. harmonie's database stays where it is: it holds about 5 KB for each song, too much for the iPod's memory. The iPod's file holds 40 matches for each song, about 6 MB for 20,000 songs.
+
+1. Let harmonie finish scanning your library.
+2. Copy `harmonie.db` from harmonie's data folder while harmonie is idle, with `harmonie.db-wal` if there is one, or take a copy with `sqlite3 harmonie.db ".backup copy.db"`.
+3. Connect the iPod and run, with Python 3, numpy and mutagen installed:
+
+```
+python3 tools/instant_mix.py --db harmonie.db --ipod /path/to/the/mounted/iPod
+```
+
+On Windows, give the iPod's drive letter: `py tools\instant_mix.py --db harmonie.db --ipod F:`.
+
+The script matches each song on the iPod to harmonie's by its folders and file name without the extension. A library converted to MP3 in the same folders still matches: `Artist/Album/01 Song.flac` on the server is `Music/Artist/Album/01 Song.mp3` on the iPod. Songs that don't match that way are matched by their artist, album and title. For songs synced with Finder or iTunes these come from the iPod's own iTunesDB, so matching a whole synced library takes seconds; other songs' tags are read from the files, which takes a few minutes for thousands over USB. It tells you how many matched, writes the file, and only offers matches that are on the iPod. Run it again after adding music, or after harmonie has analysed more. `--dry-run` shows what it would write.
+
+A mix starts with the song you chose, then picks each next song from those closest to the last few songs and to the first one, so it moves along without losing the sound you started from. It doesn't play a song twice while there are others nearby, doesn't play two versions of one song close together, and avoids playing the same artist twice in a row when another song fits about as well. Songs are added ten at a time as the list nears its end. Start other music, or turn Instant Mix off, and the mix stops adding songs.
+
+If the file is missing, cut short, damaged, or from another version, or the song isn't in it, songs play exactly as they would without Instant Mix and **Start Instant Mix** isn't offered. The iPod checks the whole file the first time it uses it after the file changes, which takes about a second for a large library. Songs deleted since the file was made are skipped.
+
 ## Limits
 
 - The playback queue holds the whole library, up to 65,000 songs, if the iPod has the memory for it when it starts. Otherwise it holds at most 32,000.
