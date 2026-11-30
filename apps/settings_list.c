@@ -1549,6 +1549,11 @@ const struct settings_list settings[] = {
                    LANG_SHUFFLE, SHUFFLE_OFF, "shuffle", "off,on,albums",
                    shuffle_playlist_callback, 3,
                    ID2P(LANG_OFF), ID2P(LANG_SONGS), ID2P(LANG_ALBUMS)),
+#ifdef HAVE_TAGCACHE
+    /* off: an album shuffles as all the music does, as it always has */
+    OFFON_SETTING(0, albums_in_order, LANG_ALBUMS_IN_ORDER, false,
+                  "albums in order", NULL),
+#endif
 
     /* as on a stock iPod */
     CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, repeat_mode,

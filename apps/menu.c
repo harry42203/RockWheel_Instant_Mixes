@@ -163,6 +163,9 @@ static const struct {
     { &global_settings.replaygain_settings.type, LANG_HINT_SOUND_CHECK },
     { &global_settings.crossfeed, LANG_HINT_CROSSFEED },
     { &global_settings.playlist_shuffle, LANG_HINT_SHUFFLE },
+#ifdef HAVE_TAGCACHE
+    { &global_settings.albums_in_order, LANG_HINT_ALBUMS_IN_ORDER },
+#endif
 #ifdef HAVE_CROSSFADE
     { &global_settings.crossfade, LANG_HINT_CROSSFADE },
 #endif

@@ -136,6 +136,7 @@ Extras has five games: Brick, Solitaire, Jewels, Minesweeper and Blackjack. The 
 ## Also
 
 - Shuffle by album from the main menu (**Shuffle Albums**)
+- Albums in their track order while Shuffle is on, with Songs and playlists still shuffled (**Albums in Order**, in Settings under Shuffle)
 - Chapters in episodes, audiobooks and long mixes
 - A cover that drifts beside the main menu (**Moving Cover**)
 - Buttons that work while the screen is dark (**Wake Screen**)
