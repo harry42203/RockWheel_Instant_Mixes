@@ -1273,6 +1273,10 @@ struct plugin_api {
 #ifdef HAVE_TAGCACHE
     /* a file's entry in the database, -1 for none (tagcache.h) */
     long (*tagcache_find_entry)(const char *filename);
+    /* a song's Instant Mix: whether the file has it, and playing it
+       (instant_mix.h) */
+    bool (*instant_mix_has)(const char *path);
+    bool (*instant_mix_start)(const char *path);
 #endif
 };
 

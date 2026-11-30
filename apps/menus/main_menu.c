@@ -928,6 +928,9 @@ MAKE_MENU(main_menu_, ID2P(LANG_SETTINGS), NULL,
         &show_info_item,
         &settings_group_music,
         &shuffle_item, &repeat_mode,
+#ifdef HAVE_TAGCACHE
+        &instant_mix_item,
+#endif
         &settings_sound, &settings_playback,
 #if CONFIG_TUNER
         &radio_region_item, /* with the Radio Remote attached */

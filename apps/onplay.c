@@ -79,6 +79,9 @@
 #include "language.h"
 #include "night_mode.h"
 #include "on_the_go.h"
+#ifdef HAVE_TAGCACHE
+#include "instant_mix.h"
+#endif
 #if defined(HAVE_ALBUMART) && (LCD_DEPTH >= 16)
 #include "skin_engine/cover_palette.h"
 #endif
@@ -1411,6 +1414,31 @@ MENUITEM_FUNCTION(go_to_album_item,
                   ID2P(LANG_GO_TO_ALBUM), go_to_album, go_to_playing_callback,
                   Icon_NOICON);
 
+/* Start Instant Mix over Now Playing: the song playing goes on from where
+   it is, songs that sound like it after it instead of its list. Only for a
+   song the Instant Mix file has. */
+static int wps_start_instant_mix(void)
+{
+    const struct mp3entry *id3 = audio_current_track();
+    if (id3 && !track_protected_splash(id3->path))
+        instant_mix_start_at(id3->path, id3->elapsed, id3->offset);
+    return 0;
+}
+static int wps_instant_mix_callback(int action,
+                                    const struct menu_item_ex *this_item,
+                                    struct gui_synclist *this_list)
+{
+    (void)this_item; (void)this_list;
+    const struct mp3entry *id3 = audio_current_track();
+    if (action == ACTION_REQUEST_MENUITEM
+        && !(id3 && instant_mix_has(id3->path)))
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+MENUITEM_FUNCTION(wps_start_instant_mix_item, 0,
+                  ID2P(LANG_START_INSTANT_MIX), wps_start_instant_mix,
+                  wps_instant_mix_callback, Icon_NOICON);
+
 /* Playing From: where the music playing was started, at the song playing: a
    list of Music's, or a playlist, of Playlists, On-The-Go or another. None if
    that isn't known, as for Search's songs, Cover Flow or Shuffle Songs; Up
@@ -1439,6 +1467,47 @@ MENUITEM_FUNCTION(playing_from_item,
                   MENU_EXITAFTERTHISMENU|MENU_FUNC_OPENS_SCREEN|MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_PLAYING_FROM), playing_from, playing_from_callback,
                   Icon_NOICON);
+
+/* Start Instant Mix on a song of a list, of Search or of a playlist: it and
+   songs that sound like it, without end. Only for a song the Instant Mix
+   file has (instant_mix.h). */
+static bool song_mix_path(char *buf, size_t size)
+{
+    switch (selected_file.context)
+    {
+        case CONTEXT_ID3DB:
+            return tagtree_row_song_path(buf, size);
+        case CONTEXT_STD:
+            if (!selected_file.path
+                || (selected_file.attr & FILE_ATTR_MASK) != FILE_ATTR_AUDIO)
+                return false;
+            strmemccpy(buf, selected_file.path, size);
+            return true;
+        default:
+            return false;
+    }
+}
+static int song_instant_mix(void)
+{
+    char path[MAX_PATH];
+    onplay_result = song_mix_path(path, sizeof(path))
+                    && !track_protected_splash(path) && warn_on_pl_erase()
+                    && instant_mix_start(path) ? ONPLAY_START_PLAY : ONPLAY_OK;
+    return 0;
+}
+static int song_instant_mix_callback(int action,
+                                     const struct menu_item_ex *this_item,
+                                     struct gui_synclist *this_list)
+{
+    (void)this_item; (void)this_list;
+    char path[MAX_PATH];
+    if (action == ACTION_REQUEST_MENUITEM
+        && !(song_mix_path(path, sizeof(path)) && instant_mix_has(path)))
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+MENUITEM_FUNCTION(song_instant_mix_item, 0, ID2P(LANG_START_INSTANT_MIX),
+                  song_instant_mix, song_instant_mix_callback, Icon_NOICON);
 
 /* Go to Artist and Go to Album on a song of a list, as over Now Playing for
    the song playing, and Go to Artist on an album: lists of their own, the
@@ -1622,6 +1691,31 @@ MENUITEM_FUNCTION_DYNTEXT(wps_volume_limit_item,
                           MENU_EXITAFTERTHISMENU|MENU_FUNC_OPENS_SCREEN,
                           wps_set_volume_limit, volume_limit_item_name,
                           NULL, NULL, NULL, Icon_NOICON);
+
+#ifdef HAVE_TAGCACHE
+/* Instant Mix, on or off here as in Settings: off ends a mix playing */
+static int toggle_instant_mix(void)
+{
+    global_settings.instant_mix = !global_settings.instant_mix;
+    instant_mix_setting(global_settings.instant_mix);
+    settings_save();
+    return 0;
+}
+
+static char *instant_mix_item_name(int selected_item, void *data,
+                                   char *buffer, size_t buffer_len)
+{
+    (void)selected_item; (void)data;
+    snprintf(buffer, buffer_len, "%s\t%c%s", str(LANG_INSTANT_MIX),
+             MENU_SWITCH(global_settings.instant_mix),
+             str(global_settings.instant_mix ? LANG_ON : LANG_OFF));
+    return buffer;
+}
+
+MENUITEM_FUNCTION_DYNTEXT(wps_instant_mix_item, MENU_EXITAFTERTHISMENU,
+                          toggle_instant_mix, instant_mix_item_name,
+                          NULL, NULL, NULL, Icon_NOICON);
+#endif
 
 static int toggle_dark_theme(void)
 {
@@ -1809,10 +1903,14 @@ MAKE_ONPLAYMENU( wps_onplay_menu, ID2P(LANG_NOW_PLAYING),
            &wps_view_cur_playlist_item,
 #ifdef HAVE_TAGCACHE
            &cover_flow_item, &go_to_artist_item, &go_to_album_item,
+           &wps_start_instant_mix_item,
 #endif
            &chapters_item,
            &wps_group_playback,
            &wps_shuffle_item, &wps_repeat_item,
+#ifdef HAVE_TAGCACHE
+           &wps_instant_mix_item,
+#endif
            /* On-The-Go, as on a stock iPod, rather than a playlist picked or
               named with the keyboard */
 #ifdef HAVE_TAGCACHE
@@ -1863,6 +1961,11 @@ static const struct {
 #endif
     { &wps_shuffle_item, WPS_MENU_SHUFFLE },
     { &wps_repeat_item, WPS_MENU_REPEAT },
+#ifdef HAVE_TAGCACHE
+    /* the setting, and Start Instant Mix for the song playing */
+    { &wps_instant_mix_item, WPS_MENU_INSTANT_MIX },
+    { &wps_start_instant_mix_item, WPS_MENU_INSTANT_MIX },
+#endif
     /* Up Next; Playing From, when it's known, has no row of its own */
     { &wps_view_cur_playlist_item, WPS_MENU_CURRENT_PLAYLIST },
     { &on_the_go_item, WPS_MENU_ON_THE_GO },
@@ -2356,6 +2459,7 @@ MAKE_ONPLAYMENU( tree_onplay_menu, tree_menu_title,
               the Mac instead. Play Next and Play Last first, a Select away. */
            &i_first_pl_item, &i_last_pl_item,
 #ifdef HAVE_TAGCACHE
+           &song_instant_mix_item,
            &episode_start_over_item, &book_start_over_item,
 #endif
            &on_the_go_item,

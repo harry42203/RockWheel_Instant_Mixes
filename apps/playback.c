@@ -50,6 +50,9 @@
 #include "general.h"
 #include "iap-usb.h"
 #include "scrobbler.h"
+#ifdef HAVE_TAGCACHE
+#include "instant_mix.h"
+#endif
 #include <stdio.h>
 
 #ifdef HAVE_TAGCACHE
@@ -1472,7 +1475,12 @@ static void send_track_event(unsigned int id, unsigned int flags,
     /* the plays for Last.fm, called here rather than added as handlers of
        these events: the event table has little room left */
     if (id == PLAYBACK_EVENT_TRACK_CHANGE)
+    {
         scrobbler_track_change(id3);
+#ifdef HAVE_TAGCACHE
+        instant_mix_track_change();
+#endif
+    }
     else if (id == PLAYBACK_EVENT_TRACK_FINISH)
         scrobbler_track_finish(id3, flags);
 

@@ -267,6 +267,7 @@ enum {
     WPS_MENU_COVER_COLOURS,
     WPS_MENU_DARK_THEME,
     WPS_MENU_NIGHT_MODE,
+    WPS_MENU_INSTANT_MIX,
     WPS_MENU_ROWS
 };
 
@@ -995,6 +996,7 @@ struct user_settings
     /* When resuming playback (after a stop), rewind this number of seconds */
     int resume_rewind;
     bool coverflow_pause; /* Cover Flow pauses the music while it's open */
+    bool instant_mix; /* a song from Songs or Search plays its Instant Mix */
     bool smart_search; /* Search greys the letters no name goes on with */
 #ifdef HAVE_TAGCACHE
     /* Settings > Music Menu: the sections shown in Music, in its order

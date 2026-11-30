@@ -17642,6 +17642,34 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_INSTANT_MIX
+  desc: a setting, under Settings beside Shuffle and Repeat, a row of Now Playing's menu, and a row of Settings > Now Playing Menu: On, a song picked in Songs or found by Search plays on with songs that sound like it, without end (a radio of the song), from a file made on a computer from a harmonie server's analysis; Off, it plays its list as always
+  user: core
+  <source>
+    *: "Instant Mix"
+  </source>
+  <dest>
+    *: "Direktemiks"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_START_INSTANT_MIX
+  desc: a row of the menu that holding Select on a song opens (in Music's lists, Search, a playlist, Up Next and Cover Flow), and of Now Playing's menu for the song playing: plays that song, then songs that sound like it without end, its Instant Mix. Shown only for a song the Instant Mix file has
+  user: core
+  <source>
+    *: "Start Instant Mix"
+  </source>
+  <dest>
+    *: "Start direktemiks"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
   id: LANG_ANGLED_COVER
   desc: in the settings, under Display: whether Now Playing shows the cover turned away at an angle, as on an iPod classic
   user: core
@@ -18400,6 +18428,20 @@
   <dest>
     *: "Musikken pauser mens Cover Flow er åpen, så omslagene glir i full fart."
     ipodcolor: "Musikken pauser mens Cover Flow er åpen, så omslagene glir i full fart."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HINT_INSTANT_MIX
+  desc: the hint in the band under Settings while Instant Mix is selected, in three lines at most: what turning it on does, and that it needs the Instant Mix file made on a computer
+  user: core
+  <source>
+    *: "A song picked in Songs or Search plays on with songs that sound like it. Needs an Instant Mix file."
+  </source>
+  <dest>
+    *: "En sang valgt i Sanger eller Søk fortsetter med sanger som høres like ut. Krever en miksfil."
   </dest>
   <voice>
     *: ""

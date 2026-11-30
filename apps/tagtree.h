@@ -74,6 +74,7 @@ int tagtree_row_song(void);
    database or by its file. Not with Compilations off, which lists them */
 bool tagtree_song_in_compilations(int idx);
 bool tagtree_path_in_compilations(const char *path);
+bool tagtree_row_song_path(char *buf, int buflen);
 bool tagtree_go_to_song(int idx, bool artist, int *dirlevel, int *selected_item);
 /* The file at next is a played episode that the music, going on from the
    episode at playing, passes over: both Finder's podcasts of one show, the

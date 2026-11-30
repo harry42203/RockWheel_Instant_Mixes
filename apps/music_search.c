@@ -45,6 +45,7 @@
 #include "viewport.h"
 #include "wps.h"
 #include "music_search.h"
+#include "instant_mix.h"
 #include "onplay.h"
 #include "filetypes.h"
 #include "plugin.h"
@@ -2695,7 +2696,7 @@ static bool play_song(int index)
     /* Now Playing comes later than the slide's usual wait, as from Music */
     if (ok)
         transition_wait(HZ);
-    if (ok && !tagtree_play_song_in_library(path))
+    if (ok && !instant_mix_chosen(path) && !tagtree_play_song_in_library(path))
     {
         cpu_boost(true);
         ok = play_found(&tcs, index);

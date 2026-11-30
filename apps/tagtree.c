@@ -73,6 +73,7 @@
 #include "artist_rows.h"
 #include "hang.h"
 #include "disk_use.h"
+#include "instant_mix.h"
 
 #define str_or_empty(x) (x ? x : "(NULL)")
 
@@ -275,6 +276,7 @@ static int tagtree_free_slot(int first, char *buf, size_t size)
 }
 
 static int tagtree_play_folder(struct tree_context* c);
+static bool songs_instant_mix(struct tree_context *c);
 static bool row_protected(struct tree_context *c, int row);
 
 /* on the screen of an import, which shows how far it is */
@@ -6015,6 +6017,17 @@ static int own_section(int idx)
 
 /* The song of the row selected for Go to Artist or Go to Album
    (tagtree_row_goes_to()): its own, an album's by its first song; -1 for none */
+/* The file of the song the row selected is, for Instant Mix: false for a
+   row that isn't one song */
+bool tagtree_row_song_path(char *buf, int buflen)
+{
+    struct tree_context *c = tc;
+    const struct tagentry *entry = c ? tagtree_get_entry(c, c->selected_item)
+                                     : NULL;
+    return entry && entry->newtable == TABLE_PLAYTRACK && entry->extraseek >= 0
+           && tagtree_get_filename(c, buf, buflen) == 0;
+}
+
 int tagtree_row_song(void)
 {
     struct tree_context *c = tc;
@@ -6420,7 +6433,7 @@ int tagtree_enter(struct tree_context* c, bool is_visible)
                 if (row_protected(c, c->selected_item) || !warn_on_pl_erase())
                     break;
                 cpu_boost(true);
-                if (tagtree_play_folder(c) >= 0)
+                if (songs_instant_mix(c) || tagtree_play_folder(c) >= 0)
                     rc = 2;
                 cpu_boost(false);
                 break;
@@ -8771,6 +8784,22 @@ bool tagtree_songs_stale(void)
    row played by Play, not a song chosen, which with Shuffle on start at any
    of them, as on a stock iPod (the owner's decision, 2026-11-24) */
 static bool play_gathered, play_whole;
+
+/* A song of Music > Songs with Instant Mix on: it and songs that sound like
+   it, if the Instant Mix file has it. False, and nothing changed, for one it
+   hasn't, which plays the list from it as always. */
+static bool songs_instant_mix(struct tree_context *c)
+{
+    char path[MAX_PATH];
+    if (!global_settings.instant_mix || !is_songs(csi)
+        || c->currtable != TABLE_NAVIBROWSE
+        || tagtree_get_entry(c, c->selected_item)->extraseek < 0
+        || tagtree_get_filename(c, path, sizeof(path)) < 0)
+        return false;
+    /* Now Playing comes when the music has started, as from the list */
+    transition_wait(HZ);
+    return instant_mix_chosen(path);
+}
 
 static int tagtree_play_folder(struct tree_context* c)
 {

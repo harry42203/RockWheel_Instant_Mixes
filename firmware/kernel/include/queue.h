@@ -82,6 +82,9 @@
 #define SYS_IAP_LOAD_PLAYLIST     MAKE_SYS_EVENT(SYS_EVENT_CLS_MISC, 6)
 #define SYS_IAP_USB_RESUME        MAKE_SYS_EVENT(SYS_EVENT_CLS_MISC, 7)
 #define SYS_IAP2_FREE             MAKE_SYS_EVENT(SYS_EVENT_CLS_MISC, 8)
+/* to the UI, from playback: Instant Mix's list nears its end, for more songs
+   (apps/instant_mix.c) */
+#define SYS_INSTANT_MIX           MAKE_SYS_EVENT(SYS_EVENT_CLS_MISC, 9)
 
 #define IS_SYSEVENT(ev)           ((ev & SYS_EVENT) == SYS_EVENT)
 

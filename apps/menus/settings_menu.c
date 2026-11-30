@@ -301,6 +301,9 @@ WPS_MENU_SETTING(wps_menu_go_to_album, WPS_MENU_GO_TO_ALBUM);
 #endif
 WPS_MENU_SETTING(wps_menu_shuffle, WPS_MENU_SHUFFLE);
 WPS_MENU_SETTING(wps_menu_repeat, WPS_MENU_REPEAT);
+#ifdef HAVE_TAGCACHE
+WPS_MENU_SETTING(wps_menu_instant_mix, WPS_MENU_INSTANT_MIX);
+#endif
 WPS_MENU_SETTING(wps_menu_current_playlist, WPS_MENU_CURRENT_PLAYLIST);
 WPS_MENU_SETTING(wps_menu_on_the_go, WPS_MENU_ON_THE_GO);
 WPS_MENU_SETTING(wps_menu_volume_limit, WPS_MENU_VOLUME_LIMIT);
@@ -336,6 +339,9 @@ MAKE_MENU(wps_menu_items, ID2P(LANG_NOW_PLAYING_MENU), NULL, Icon_NOICON,
           &wps_menu_cover_flow, &wps_menu_go_to_artist, &wps_menu_go_to_album,
 #endif
           &wps_menu_shuffle, &wps_menu_repeat,
+#ifdef HAVE_TAGCACHE
+          &wps_menu_instant_mix,
+#endif
           &wps_menu_on_the_go, &wps_menu_volume_limit, &wps_menu_eq,
           &wps_menu_sound_check,
 #ifdef HAVE_BACKLIGHT_BRIGHTNESS

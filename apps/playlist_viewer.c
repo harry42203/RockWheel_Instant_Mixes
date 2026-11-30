@@ -64,6 +64,9 @@
 #include "library_playlists.h"
 #endif
 #include "root_menu.h"
+#ifdef HAVE_TAGCACHE
+#include "instant_mix.h"
+#endif
 
 /* Maximum number of tracks we can have loaded at one time                   */
 #define MAX_PLAYLIST_ENTRIES 200
@@ -866,8 +869,29 @@ static enum pv_context_result context_menu(int index)
     MENUITEM_STRINGLIST(queue_items, ID2P(LANG_PLAYLIST), onplay_cancel_callback,
                         ID2P(LANG_REMOVE), ID2P(LANG_MOVE),
                         ID2P(LANG_UP_NEXT_CLEAR_QUEUE), ID2P(LANG_CANCEL_0));
+#ifdef HAVE_TAGCACHE
+    /* and Start Instant Mix, after them, on a song of the list playing that
+       the Instant Mix file has: it and songs that sound like it, instead of
+       this list */
+    MENUITEM_STRINGLIST(mix_items, ID2P(LANG_PLAYLIST), onplay_cancel_callback,
+                        ID2P(LANG_REMOVE), ID2P(LANG_MOVE),
+                        ID2P(LANG_START_INSTANT_MIX), ID2P(LANG_CANCEL_0));
+    MENUITEM_STRINGLIST(queue_mix_items, ID2P(LANG_PLAYLIST),
+                        onplay_cancel_callback,
+                        ID2P(LANG_REMOVE), ID2P(LANG_MOVE),
+                        ID2P(LANG_UP_NEXT_CLEAR_QUEUE),
+                        ID2P(LANG_START_INSTANT_MIX), ID2P(LANG_CANCEL_0));
+    const bool mix = !viewer.playlist && instant_mix_has(current_track->name);
+#else
+    const bool mix = false;
+#endif
     const bool queued = viewer.queue_row >= 0 && pv_part(index) == 1;
-    int sel = do_menu(queued ? &queue_items : &menu_items, NULL, NULL, false);
+    const struct menu_item_ex *menu = queued ? &queue_items : &menu_items;
+#ifdef HAVE_TAGCACHE
+    if (mix)
+        menu = queued ? &queue_mix_items : &mix_items;
+#endif
+    int sel = do_menu(menu, NULL, NULL, false);
     if (sel == MENU_ATTACHED_USB)
         return PV_CONTEXT_USB;
     else if (sel >= 0)
@@ -876,6 +900,10 @@ static enum pv_context_result context_menu(int index)
         viewer.moving_track = -1;
         viewer.moving_playlist_index = -1;
 
+        /* the rows after Move as a queued song's are: Clear Queue (2), then
+           Start Instant Mix (3) or Cancel */
+        if (sel >= 2 && !queued)
+            sel++;
         switch (sel)
         {
             case 0:
@@ -888,6 +916,15 @@ static enum pv_context_result context_menu(int index)
                 return PV_CONTEXT_UNCHANGED;
             case 2:
                 return clear_queue();
+#ifdef HAVE_TAGCACHE
+            case 3:
+                if (!mix || track_protected_splash(current_track->name)
+                    || !instant_mix_start(current_track->name))
+                    return PV_CONTEXT_UNCHANGED;
+                /* the mix's songs in the list, at its first */
+                viewer.selected_track = 0;
+                return PV_CONTEXT_PL_UPDATE;
+#endif
         }
     }
     return PV_CONTEXT_UNCHANGED;

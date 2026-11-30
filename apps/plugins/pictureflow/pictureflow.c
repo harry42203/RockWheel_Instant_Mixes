@@ -6597,55 +6597,33 @@ static int context_menu_callback(int action, const struct menu_item_ex *this_ite
 static int context_menu(void)
 {
     /* as Music's lists have it: Play Next and Play Last first, whenever songs can
-       be queued, for the album or, on its songs, the song; On-The-Go, Add to
-       Playlist; and Go to Artist, its album artist's albums, Menu there back here
-       (root_menu.c) */
+       be queued, for the album or, on its songs, the song; Start Instant Mix on
+       a song the Instant Mix file has; On-The-Go, Add to Playlist; and Go to
+       Artist, its album artist's albums, Menu there back here (root_menu.c);
+       and last Sort By, its value at the right end as in Albums: by album
+       artist or by year, then Cancel. Each row shown or not, as it's
+       offered. */
     enum {
         PF_PLAY_NEXT = 0,
         PF_PLAY_LAST,
+        PF_INSTANT_MIX,
         PF_ON_THE_GO,
         PF_ADD_TO_PLAYLIST,
-        PF_GO_TO_ARTIST
+        PF_GO_TO_ARTIST,
+        PF_SORT_BY,
+        PF_CANCEL,
+        PF_ROWS
     };
-    /* and last Sort By, its value at the right end as in Albums: by album
-       artist or by year */
     static char sort_by[64];
     rb->snprintf(sort_by, sizeof(sort_by), "%s\t%s", rb->str(LANG_SORT_BY),
                  rb->str(pf_cfg.sort_albums_by == SORT_BY_YEAR ? LANG_SORT_YEAR
                                                                : LANG_SORT_ARTIST));
-    /* each with Cancel last */
-    MENUITEM_STRINGLIST(playing_menu, ID2P(LANG_ONPLAY_MENU_TITLE),
-                        context_menu_callback,
-                        ID2P(LANG_PLAY_NEXT),
-                        ID2P(LANG_PLAY_LAST),
-                        ID2P(LANG_ADD_TO_ON_THE_GO),
-                        ID2P(LANG_ADD_TO_PL),
-                        ID2P(LANG_GO_TO_ARTIST),
-                        sort_by,
-                        ID2P(LANG_CANCEL_0));
-    MENUITEM_STRINGLIST(stopped_menu, ID2P(LANG_ONPLAY_MENU_TITLE),
-                        context_menu_callback,
-                        ID2P(LANG_ADD_TO_ON_THE_GO),
-                        ID2P(LANG_ADD_TO_PL),
-                        ID2P(LANG_GO_TO_ARTIST),
-                        sort_by,
-                        ID2P(LANG_CANCEL_0));
-    /* without Go to Artist where it isn't offered, as opened by a file's
-       menu: its rows are the first of those, then Sort By */
-    MENUITEM_STRINGLIST(playing_menu_here, ID2P(LANG_ONPLAY_MENU_TITLE),
-                        context_menu_callback,
-                        ID2P(LANG_PLAY_NEXT),
-                        ID2P(LANG_PLAY_LAST),
-                        ID2P(LANG_ADD_TO_ON_THE_GO),
-                        ID2P(LANG_ADD_TO_PL),
-                        sort_by,
-                        ID2P(LANG_CANCEL_0));
-    MENUITEM_STRINGLIST(stopped_menu_here, ID2P(LANG_ONPLAY_MENU_TITLE),
-                        context_menu_callback,
-                        ID2P(LANG_ADD_TO_ON_THE_GO),
-                        ID2P(LANG_ADD_TO_PL),
-                        sort_by,
-                        ID2P(LANG_CANCEL_0));
+    static const char *row_text[PF_ROWS];
+    static int row_action[PF_ROWS];
+    static const struct menu_callback_with_desc menu_desc =
+        { context_menu_callback, ID2P(LANG_ONPLAY_MENU_TITLE), Icon_NOICON };
+    static struct menu_item_ex menu;
+
     /* with Play Next and Play Last: whenever songs can be queued, with the
        music stopped into the list to resume too. Go to Artist where it's
        offered, but not for a compilation's song while Music has
@@ -6654,24 +6632,51 @@ static int context_menu(void)
     const bool go_to = rb->root_menu_go_to_later(NULL)
         && !rb->tagtree_path_in_compilations(
                get_track_filename(insert_whole_album ? 0 : pf_tracks.sel));
-    const int sort_row = (playing ? 4 : 2) + (go_to ? 1 : 0);
-
-    int chosen = rb->do_menu(playing ? (go_to ? &playing_menu : &playing_menu_here)
-                                     : (go_to ? &stopped_menu : &stopped_menu_here),
-                             NULL, NULL, false);
-    if (chosen == sort_row)
+#ifdef HAVE_TAGCACHE
+    /* a song of the album's, not the album */
+    char song[MAX_PATH];
+    const char *file = insert_whole_album ? NULL
+                                          : get_track_filename(pf_tracks.sel);
+    const bool mix = file
+                     && rb->strlcpy(song, file, sizeof(song)) < sizeof(song)
+                     && rb->instant_mix_has(song);
+#else
+    const bool mix = false;
+#endif
+    int rows = 0;
+#define ROW(action, text) \
+    do { row_action[rows] = (action); row_text[rows++] = (text); } while (0)
+    if (playing)
     {
-        sort_albums(pf_cfg.sort_albums_by == SORT_BY_YEAR ? SORT_BY_ARTIST_AND_NAME
-                                                          : SORT_BY_YEAR, true);
-        /* kept at once, as USB or switching off saves nothing of it */
-        pf_config_write();
-        return 0;
+        ROW(PF_PLAY_NEXT, ID2P(LANG_PLAY_NEXT));
+        ROW(PF_PLAY_LAST, ID2P(LANG_PLAY_LAST));
     }
-    /* without the first two rows the rest are two up */
-    if (!playing && chosen >= 0)
-        chosen += PF_ON_THE_GO;
-    switch (chosen)
+    if (mix)
+        ROW(PF_INSTANT_MIX, ID2P(LANG_START_INSTANT_MIX));
+    ROW(PF_ON_THE_GO, ID2P(LANG_ADD_TO_ON_THE_GO));
+    ROW(PF_ADD_TO_PLAYLIST, ID2P(LANG_ADD_TO_PL));
+    if (go_to)
+        ROW(PF_GO_TO_ARTIST, ID2P(LANG_GO_TO_ARTIST));
+    ROW(PF_SORT_BY, sort_by);
+    ROW(PF_CANCEL, ID2P(LANG_CANCEL_0));
+#undef ROW
+    menu.flags = MT_RETURN_ID | MENU_HAS_DESC | MENU_ITEM_COUNT(rows);
+    menu.strings = row_text;
+    menu.callback_and_desc = &menu_desc;
+
+    int chosen = rb->do_menu(&menu, NULL, NULL, false);
+    if (chosen == MENU_ATTACHED_USB)
+        return PLUGIN_USB_CONNECTED;
+    if (chosen < 0 || chosen >= rows)
+        return 0;
+    switch (row_action[chosen])
     {
+        case PF_SORT_BY:
+            sort_albums(pf_cfg.sort_albums_by == SORT_BY_YEAR
+                        ? SORT_BY_ARTIST_AND_NAME : SORT_BY_YEAR, true);
+            /* kept at once, as USB or switching off saves nothing of it */
+            pf_config_write();
+            return 0;
         case PF_GO_TO_ARTIST:
         {
             /* by the song's album artist, or the album's first song's by
@@ -6684,6 +6689,11 @@ static int context_menu(void)
             rb->root_menu_go_to_later(path);
             return PF_LEAVE_FOR_LISTS;
         }
+#ifdef HAVE_TAGCACHE
+        case PF_INSTANT_MIX:
+            /* the song and songs that sound like it, in Now Playing */
+            return rb->instant_mix_start(song) ? PLUGIN_GOTO_WPS : 0;
+#endif
         case PF_ON_THE_GO:
             pf_add_to_on_the_go();
             return 0;
@@ -6696,7 +6706,7 @@ static int context_menu(void)
             rb->splash(0, ID2P(LANG_WAIT));
             if (rb->playlist_queue_prepare())
             {
-                pf_current_playlist_insert(chosen == PF_PLAY_NEXT ?
+                pf_current_playlist_insert(row_action[chosen] == PF_PLAY_NEXT ?
                                            PLAYLIST_INSERT_FIRST :
                                            PLAYLIST_INSERT_QUEUE_END,
                                            true, false);
@@ -6704,8 +6714,6 @@ static int context_menu(void)
                 rb->playlist_queue_done();
             }
             return 0;
-        case MENU_ATTACHED_USB:
-            return PLUGIN_USB_CONNECTED;
         default:
             return 0;
     }

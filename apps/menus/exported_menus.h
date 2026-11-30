@@ -56,6 +56,9 @@ extern const struct menu_item_ex
         unplug_mode,
 #endif
         resume_rewind, cuesheet, coverflow_pause_item,
+#ifdef HAVE_TAGCACHE
+        instant_mix_item,
+#endif
 #ifdef HAVE_SCROBBLER
         lastfm_item,
 #endif

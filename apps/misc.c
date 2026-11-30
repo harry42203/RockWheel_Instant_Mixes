@@ -74,6 +74,7 @@
 #include "drive_info.h"
 #include "health_log.h"
 #include "acclog.h"
+#include "instant_mix.h"
 #include "free_space.h"
 #include "disk_use.h"
 #include "statusbar-skinned.h"
@@ -1014,6 +1015,11 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
             call_storage_idle_notifys(true);
             return 0;
         }
+#endif
+#ifdef HAVE_TAGCACHE
+        case SYS_INSTANT_MIX:
+            instant_mix_event();
+            return 0;
 #endif
         case SYS_POWEROFF:
         case SYS_REBOOT:

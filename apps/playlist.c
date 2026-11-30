@@ -556,8 +556,19 @@ static void update_playlist_filename_unlocked(struct playlist_info* playlist,
 /*
  * remove any files and indices associated with the playlist
  */
+/* Goes up each time the current playlist is emptied to be another: made,
+   loaded or resumed, not as songs are added to it or taken from it, and not
+   as one of its songs is chosen to play (playlist_start_count()) */
+static unsigned int generation;
+unsigned int playlist_generation(void)
+{
+    return generation;
+}
+
 static void empty_playlist_unlocked(struct playlist_info* playlist, bool resume)
 {
+    if (playlist == &current_playlist)
+        generation++;
     pl_close_playlist(playlist);
     pl_close_control(playlist);
 
