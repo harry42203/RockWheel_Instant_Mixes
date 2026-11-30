@@ -8806,6 +8806,13 @@ static int tagtree_play_folder(struct tree_context* c)
     logf( "%s", __func__);
     /* of the songs, past the rows at the top, as insert_all_playlist() */
     int start_index = c->selected_item - c->special_entry_count;
+    /* a show's episodes and a book's parts in their order, whatever Shuffle
+       is; with Albums in Order an album's songs too, as its screen lists
+       them (album_view): of the list played, before its playlist is made */
+    const bool in_order = in_section(LANG_PODCASTS)
+                          || in_section(LANG_AUDIOBOOKS)
+                          || (global_settings.albums_in_order
+                              && album_view.songs > 0);
     /* Now Playing takes half a second to a second to come, and the slide
        into it waited for half */
     transition_wait(HZ);
@@ -8848,10 +8855,8 @@ static int tagtree_play_folder(struct tree_context* c)
         start_index = percentage_start_index * playlist_get_current()->amount / 100;
     }
 
-    /* a show's episodes and a book's parts in their order, whatever Shuffle
-       is; a song chosen first, as Play Selected First has it */
-    if (global_settings.playlist_shuffle
-        && !in_section(LANG_PODCASTS) && !in_section(LANG_AUDIOBOOKS))
+    /* a song chosen first, as Play Selected First has it */
+    if (global_settings.playlist_shuffle && !in_order)
     {
         start_index = playlist_shuffle(0, play_whole ? -1 : start_index);
         if (!global_settings.play_selected || play_whole)

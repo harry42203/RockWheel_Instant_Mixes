@@ -19190,6 +19190,34 @@
     *: ""
   </voice>
 </phrase>
+<phrase>
+  id: LANG_ALBUMS_IN_ORDER
+  desc: a setting, under Settings just below Shuffle: On, an album played from Music (Albums, an artist's or a genre's albums) or Cover Flow plays in its track order even with Shuffle on, while songs, playlists and the rest still shuffle; Off, albums shuffle like everything else. Short, as On or Off goes beside it on the iPod photo's rows of one line
+  user: core
+  <source>
+    *: "Albums in Order"
+  </source>
+  <dest>
+    *: "Albums in volgorde"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HINT_ALBUMS_IN_ORDER
+  desc: the hint in the band under Settings while Albums in Order is selected, in three lines at most: with Shuffle on, an album played plays in its track order, and songs and playlists still shuffle
+  user: core
+  <source>
+    *: "With Shuffle on, an album you play plays in order. Songs and playlists still shuffle."
+  </source>
+  <dest>
+    *: "Met Shuffle aan speelt een album dat je kiest in volgorde. Nummers en afspeellijsten blijven geshuffeld."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
     *: ""
   </voice>
 </phrase>

@@ -6870,7 +6870,9 @@ static bool start_playback_(bool return_to_WPS)
 
     insert_whole_album = true;
     int start_index = pf_tracks.sel;
-    bool shuffle = rb->global_settings->playlist_shuffle;
+    /* with Albums in Order, the album in its order whatever Shuffle is */
+    bool shuffle = rb->global_settings->playlist_shuffle
+                   && !rb->global_settings->albums_in_order;
     /* can't reuse playlist if it may be out of sync with our track list */
     if (shuffle || center_slide.slide_index != old_playlist
                 || (old_shuffle != shuffle))

@@ -751,6 +751,9 @@ struct user_settings
     int  recursive_dir_insert; /* should directories be inserted recursively */
     bool fade_on_stop; /* fade on pause/unpause/stop */
     int  playlist_shuffle; /* SHUFFLE_OFF, SHUFFLE_SONGS, SHUFFLE_ALBUMS */
+    /* with Shuffle on, an album played from Music or Cover Flow plays in its
+       order; songs, playlists and the rest still shuffle */
+    bool albums_in_order;
     bool warnon_erase_dynplaylist; /* warn when erasing dynamic playlist */
     bool keep_current_track_on_replace_playlist;
     bool show_shuffled_adding_options; /* whether to display options for adding shuffled tracks to dynamic playlist */
