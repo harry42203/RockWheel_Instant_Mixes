@@ -26037,3 +26037,73 @@
     *: ""
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DAILY_MIX
+  desc: a Daily Mix playlist's name, in Playlists › Daily Mixes, %s the music style it is of
+  user: core
+  <source>
+    *: "Daily Mix · %s"
+  </source>
+  <dest>
+    *: "Daily Mix · %s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_REFRESH_DAILY_MIXES
+  desc: a row of Settings: the Daily Mixes made again now, a new draw
+  user: core
+  <source>
+    *: "Refresh Daily Mixes"
+  </source>
+  <dest>
+    *: "Refresh Daily Mixes"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MAKING_DAILY_MIXES
+  desc: a splash while the Daily Mixes are made
+  user: core
+  <source>
+    *: "Making Daily Mixes…"
+  </source>
+  <dest>
+    *: "Making Daily Mixes…"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DAILY_MIXES_MADE
+  desc: a splash: the Daily Mixes made, %d of them
+  user: core
+  <source>
+    *: "Daily Mixes: %d made"
+  </source>
+  <dest>
+    *: "Daily Mixes: %d made"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DAILY_MIXES_NONE
+  desc: a splash: no Daily Mixes, for want of plays or of an Instant Mix file from Music Sync with the songs' styles
+  user: core
+  <source>
+    *: "No Daily Mixes: play more, or sync with Music Sync"
+  </source>
+  <dest>
+    *: "No Daily Mixes: play more, or sync with Music Sync"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>

@@ -101,6 +101,9 @@
 #endif
 #include "usb_screen.h"
 #include "hang.h"
+#ifdef HAVE_TAGCACHE
+#include "daily_mixes.h"
+#endif
 
 struct root_items {
     int (*function)(void* param);
@@ -1100,6 +1103,10 @@ static int miscscrn(void * param)
 static int playlist_view_catalog(void * param)
 {
     (void)param;
+#ifdef HAVE_TAGCACHE
+    /* a new day's Daily Mixes, for an iPod left on past midnight */
+    daily_mixes_due();
+#endif
     push_current_activity(ACTIVITY_PLAYLISTBROWSER);
     bool item_was_selected = catalog_view_playlists();
 
@@ -3186,6 +3193,8 @@ void root_menu(void)
        Updating Library left it before it read them: by the list as it is */
     if (!ip_synced_loaded())
         ip_synced_load();
+    /* today's Daily Mixes, if the last were made another day */
+    daily_mixes_due();
 #endif
 #ifdef ITUNESDB_HAVE_ART
     /* the cover of the song to resume, by the library as it is now */

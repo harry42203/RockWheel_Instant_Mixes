@@ -935,6 +935,7 @@ MAKE_MENU(main_menu_, ID2P(LANG_SETTINGS), NULL,
 #ifdef HAVE_TAGCACHE
         &instant_mix_item,
         &instant_mix_genre_item,
+        &daily_mixes_item,
 #endif
         &settings_sound, &settings_playback,
 #if CONFIG_TUNER

@@ -27,6 +27,9 @@
 #include "splash.h"
 #include "settings.h"
 #include "menu.h"
+#ifdef HAVE_TAGCACHE
+#include "daily_mixes.h"
+#endif
 #include "sound_menu.h"
 #include "kernel.h"
 #include "playlist.h"
@@ -180,6 +183,11 @@ MENUITEM_SETTING_SHARED(instant_mix_genre_item,
                         &global_settings.instant_mix_genre, NULL);
 MENUITEM_SETTING_SHARED(albums_in_order_item, &global_settings.albums_in_order,
                         NULL);
+/* MENU_EXITAFTERTHISMENU: no ">", as it acts at once and opens nothing; Settings
+   stays open, as for Turn Off */
+MENUITEM_FUNCTION(daily_mixes_item, MENU_EXITAFTERTHISMENU,
+                  ID2P(LANG_REFRESH_DAILY_MIXES),
+                  daily_mixes_refresh, NULL, Icon_NOICON);
 #endif
 #ifdef HAVE_SCROBBLER
 MENUITEM_SETTING_SHARED(lastfm_item, &global_settings.scrobbler, NULL);

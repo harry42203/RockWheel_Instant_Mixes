@@ -59,6 +59,7 @@ extern const struct menu_item_ex
 #ifdef HAVE_TAGCACHE
         instant_mix_item,
         instant_mix_genre_item,
+        daily_mixes_item,
         albums_in_order_item,
 #endif
 #ifdef HAVE_SCROBBLER
