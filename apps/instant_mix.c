@@ -349,6 +349,12 @@ static void top_up(void)
 
 /* -- for the menus ------------------------------------------------------- */
 
+bool instant_mix_playing(void)
+{
+    need_state();
+    return mix.active;
+}
+
 bool instant_mix_has(const char *path)
 {
     struct mixfile f;

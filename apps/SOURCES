@@ -87,6 +87,7 @@ artist_rows.c
 music_search.c
 instant_mix.c
 instant_mix_file.c
+instant_mix_save.c
 #endif
 filetree.c
 #ifdef IPOD_ACCESSORY_PROTOCOL

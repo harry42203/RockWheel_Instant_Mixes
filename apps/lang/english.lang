@@ -25967,3 +25967,73 @@
     *: ""
   </voice>
 </phrase>
+<phrase>
+  id: LANG_SAVE_MIX
+  desc: a row of Now Playing's menu while an Instant Mix plays: the mix, its songs played and to come, saved as a playlist of the iPod's own, named with the keyboard
+  user: core
+  <source>
+    *: "Save Mix as Playlist"
+  </source>
+  <dest>
+    *: "Save Mix as Playlist"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STYLE_MIX
+  desc: a saved Instant Mix's suggested name, %s its style, as in Post-Punk Mix
+  user: core
+  <source>
+    *: "%s Mix"
+  </source>
+  <dest>
+    *: "%s Mix"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STYLES_MIX
+  desc: a saved Instant Mix's suggested name, the two %s its two styles, as in Shoegaze & Dream Pop Mix
+  user: core
+  <source>
+    *: "%s & %s Mix"
+  </source>
+  <dest>
+    *: "%s & %s Mix"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MIX_FROM
+  desc: a saved Instant Mix's suggested name where its styles aren't known, %s its first song's title
+  user: core
+  <source>
+    *: "Mix from %s"
+  </source>
+  <dest>
+    *: "Mix from %s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MIX_SAVED
+  desc: a splash: the Instant Mix saved as a playlist, %d its songs
+  user: core
+  <source>
+    *: "Saved: %d songs"
+  </source>
+  <dest>
+    *: "Saved: %d songs"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>

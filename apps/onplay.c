@@ -81,6 +81,7 @@
 #include "on_the_go.h"
 #ifdef HAVE_TAGCACHE
 #include "instant_mix.h"
+#include "instant_mix_save.h"
 #endif
 #if defined(HAVE_ALBUMART) && (LCD_DEPTH >= 16)
 #include "skin_engine/cover_palette.h"
@@ -1439,6 +1440,24 @@ MENUITEM_FUNCTION(wps_start_instant_mix_item, 0,
                   ID2P(LANG_START_INSTANT_MIX), wps_start_instant_mix,
                   wps_instant_mix_callback, Icon_NOICON);
 
+/* Save Mix as Playlist, while a mix plays (instant_mix_save.c) */
+static int wps_save_mix(void)
+{
+    instant_mix_save();
+    return 0;
+}
+static int wps_save_mix_callback(int action,
+                                 const struct menu_item_ex *this_item,
+                                 struct gui_synclist *this_list)
+{
+    (void)this_item; (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && !instant_mix_playing())
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+MENUITEM_FUNCTION(wps_save_mix_item, 0, ID2P(LANG_SAVE_MIX), wps_save_mix,
+                  wps_save_mix_callback, Icon_NOICON);
+
 /* Playing From: where the music playing was started, at the song playing: a
    list of Music's, or a playlist, of Playlists, On-The-Go or another. None if
    that isn't known, as for Search's songs, Cover Flow or Shuffle Songs; Up
@@ -1903,7 +1922,7 @@ MAKE_ONPLAYMENU( wps_onplay_menu, ID2P(LANG_NOW_PLAYING),
            &wps_view_cur_playlist_item,
 #ifdef HAVE_TAGCACHE
            &cover_flow_item, &go_to_artist_item, &go_to_album_item,
-           &wps_start_instant_mix_item,
+           &wps_start_instant_mix_item, &wps_save_mix_item,
 #endif
            &chapters_item,
            &wps_group_playback,
@@ -1965,6 +1984,7 @@ static const struct {
     /* the setting, and Start Instant Mix for the song playing */
     { &wps_instant_mix_item, WPS_MENU_INSTANT_MIX },
     { &wps_start_instant_mix_item, WPS_MENU_INSTANT_MIX },
+    { &wps_save_mix_item, WPS_MENU_INSTANT_MIX },
 #endif
     /* Up Next; Playing From, when it's known, has no row of its own */
     { &wps_view_cur_playlist_item, WPS_MENU_CURRENT_PLAYLIST },

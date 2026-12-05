@@ -483,10 +483,12 @@ static int ask_name(const char *title, const char *dir, const char *was,
     return music_search_name(title, name, size, name_room(dir), name_taken);
 }
 
-int ip_new_playlist(const char *dir, char *made, size_t size)
+/* a new playlist, its name asked with suggested in it, if any */
+static int new_playlist(const char *dir, const char *suggested, char *made,
+                        size_t size)
 {
     char name[MAX_PATH];
-    const int ret = ask_name(str(LANG_NEW_PLAYLIST), dir, NULL, name,
+    const int ret = ask_name(str(LANG_NEW_PLAYLIST), dir, suggested, name,
                              sizeof(name));
     if (ret <= 0)
         return ret;
@@ -504,6 +506,29 @@ int ip_new_playlist(const char *dir, char *made, size_t size)
        in Playlists */
     lp_index_new(made);
     return 1;
+}
+
+int ip_new_playlist(const char *dir, char *made, size_t size)
+{
+    return new_playlist(dir, NULL, made, size);
+}
+
+int ip_new_playlist_named(const char *suggested, char *made, size_t size)
+{
+    char dir[MAX_PATH];
+    if (!top_folder(dir, sizeof(dir)))
+        return 0;
+    /* a name not taken there, or it'd be the playlist's of that name */
+    char name[MAX_PATH], path[2 * MAX_PATH + 8];
+    strmemccpy(name, suggested, sizeof(name));
+    for (int n = 2; n < 100; n++)
+    {
+        snprintf(path, sizeof(path), "%s/%s.m3u8", dir, name);
+        if (!file_exists(path))
+            break;
+        snprintf(name, sizeof(name), "%s %d", suggested, n);
+    }
+    return new_playlist(dir, name, made, size);
 }
 
 int ip_new_folder(const char *dir, char *made, size_t size)

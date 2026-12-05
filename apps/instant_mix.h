@@ -45,6 +45,8 @@ bool instant_mix_start_at(const char *path, unsigned long elapsed,
 /* instant_mix_start() if the setting is on: a song chosen in Songs or found
    by Search. False plays it as it always has. */
 bool instant_mix_chosen(const char *path);
+/* a mix is playing (Now Playing's Save Mix as Playlist) */
+bool instant_mix_playing(void);
 /* the setting changed: off ends a mix playing */
 void instant_mix_setting(bool on);
 

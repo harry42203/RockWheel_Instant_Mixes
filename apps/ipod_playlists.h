@@ -61,6 +61,9 @@ void ip_own_place(char *path, size_t size);
 /* These ask a name with the letter ring, or what to do, and do it: 1 if
    done, 0 if not, -1 for USB. What's made, renamed or moved goes to buf. */
 int ip_new_playlist(const char *dir, char *made, size_t size);
+/* in the catalogue's top, its name asked with this one suggested ("Name 2"
+   if it's taken) */
+int ip_new_playlist_named(const char *suggested, char *made, size_t size);
 int ip_new_folder(const char *dir, char *made, size_t size);
 int ip_rename(const char *path, char *renamed, size_t size);
 int ip_move(const char *path, const char *to_dir, char *moved_to, size_t size);
