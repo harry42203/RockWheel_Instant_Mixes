@@ -8,7 +8,12 @@
    song is found by its path in any case, with its volume ("/<HDD0>") or
    without, and the missing one isn't; a mix
    from each song picks no song twice while others are near, keeps to the
-   song's group of sound at first, and goes on past its group. */
+   song's group of sound at first, and goes on past its group.
+
+   With a second file, version 2 (make_v2.py, as Music Sync writes it):
+   it's opened and summed as well, each song's sound and the styles' names
+   are read, and a mix kept to its seed's style keeps to it, Strict more
+   than Balanced, both more than by sound alone, and never runs dry. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,7 +38,7 @@ static void write_copy(const char *from, const char *to, long cut,
     if (flip >= 0)
         d[flip] ^= 0xff;
     if (version_at >= 0)
-        d[version_at] = 2;
+        d[version_at] = 3;
     fwrite(d, 1, cut >= 0 ? cut : size, out);
     fclose(in);
     fclose(out);
@@ -52,6 +57,72 @@ static const char *group(const char *path)
         g[i] = (a[i] >= 'A' && a[i] <= 'Z') ? a[i] + ('a' - 'A') : a[i];
     g[2] = '\0';
     return g;
+}
+
+/* the share of a mix's songs of its seed's first style, from each song */
+static int parity_share(struct mixfile *f, int genre, int picks)
+{
+    static struct mixpick p;
+    int same = 0, all = 0;
+    for (unsigned seed = 0; seed < f->count; seed++)
+    {
+        mixpick_begin(&p, f, seed);
+        mixpick_set_genre(&p, f, genre);
+        for (int i = 0; i < picks; i++)
+        {
+            struct mixfile_track t;
+            int next = mixpick_next(&p, f, (unsigned)rand(), &t);
+            CHECK(next >= 0, "genre %d, seed %u: a next song at %d", genre,
+                  seed, i);
+            if (next < 0)
+                break;
+            mixpick_take(&p, next, &t);
+            same += (unsigned)next % 2 == seed % 2;
+            all++;
+        }
+    }
+    return all ? same * 100 / all : 0;
+}
+
+static void check_v2(const char *file)
+{
+    struct mixfile f;
+    CHECK(mixfile_open(&f, file), "a version 2 file opens");
+    CHECK(f.version == 2 && f.styles_count == 4, "its version and styles");
+    CHECK(mixfile_check_sum(&f), "a version 2 file's sum");
+    struct mixfile_sound s;
+    CHECK(mixfile_sound(&f, 3, &s) && s.style[0] == 1 && s.style[1] == 3
+          && s.style[2] == MIXFILE_NO_STYLE && s.p[0] == 220
+          && s.bpm10 == 1203, "a song's sound");
+    char name[32];
+    CHECK(mixfile_style_name(&f, 1, name, sizeof(name), false)
+          && !strcmp(name, "Test---Odd"), "a style's name (%s)", name);
+    CHECK(mixfile_style_name(&f, 2, name, sizeof(name), true)
+          && !strcmp(name, "Slow"), "a style alone (%s)", name);
+    CHECK(!mixfile_style_name(&f, 4, name, sizeof(name), true),
+          "no style past the last");
+    CHECK(mixfile_style_genre(&f, 0) == mixfile_style_genre(&f, 1)
+          && mixfile_style_genre(&f, 0) != mixfile_style_genre(&f, 2)
+          && mixfile_style_genre(&f, 2), "the styles' genres");
+    /* 3 picks from each seed: near enough to it that its own group of
+       sound, of both parities, has plenty to give */
+    srand(1);
+    const int off = parity_share(&f, MIXPICK_GENRE_OFF, 3);
+    const int balanced = parity_share(&f, MIXPICK_GENRE_BALANCED, 3);
+    const int strict = parity_share(&f, MIXPICK_GENRE_STRICT, 3);
+    printf("%s: of the seed's style, by sound %d%%, Balanced %d%%, "
+           "Strict %d%%\n", file, off, balanced, strict);
+    CHECK(off < 75, "by sound alone, both styles (%d%%)", off);
+    CHECK(balanced > off + 10, "Balanced keeps more to it (%d%%)", balanced);
+    CHECK(strict >= 95, "Strict keeps to it (%d%%)", strict);
+    /* a long mix kept Strict still goes on past its style */
+    (void)parity_share(&f, MIXPICK_GENRE_STRICT, 2 * f.count);
+    /* the version 1 file has no sound: by sound alone, as before */
+    mixfile_close(&f);
+    /* cut in the styles: not opened */
+    write_copy(file, "cut2.dat", f.size - 3, -1, -1);
+    CHECK(!mixfile_open(&f, "cut2.dat"), "a version 2 file cut short");
+    remove("cut2.dat");
 }
 
 int main(int argc, char **argv)
@@ -141,6 +212,17 @@ int main(int argc, char **argv)
     remove("damaged.dat");
     remove("cut.dat");
     remove("other.dat");
+
+    /* no sound in version 1: a mix kept to a genre is by sound alone */
+    CHECK(mixfile_open(&f, good), "opened again");
+    struct mixfile_sound none;
+    CHECK(!mixfile_sound(&f, 0, &none), "no sound in version 1");
+    mixpick_begin(&p, &f, 0);
+    mixpick_set_genre(&p, &f, MIXPICK_GENRE_STRICT);
+    CHECK(p.genre == MIXPICK_GENRE_OFF, "kept to a genre only with sound");
+    mixfile_close(&f);
+    if (argc > 2)
+        check_v2(argv[2]);
 
     printf("%s: %u songs, %d failures\n", good, count, failures);
     return failures != 0;

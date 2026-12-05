@@ -176,6 +176,8 @@ MENUITEM_SETTING_SHARED(resume_rewind, &global_settings.resume_rewind, NULL);
 MENUITEM_SETTING_SHARED(coverflow_pause_item, &global_settings.coverflow_pause, NULL);
 #ifdef HAVE_TAGCACHE
 MENUITEM_SETTING_SHARED(instant_mix_item, &global_settings.instant_mix, NULL);
+MENUITEM_SETTING_SHARED(instant_mix_genre_item,
+                        &global_settings.instant_mix_genre, NULL);
 MENUITEM_SETTING_SHARED(albums_in_order_item, &global_settings.albums_in_order,
                         NULL);
 #endif

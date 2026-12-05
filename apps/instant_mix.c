@@ -43,7 +43,7 @@
    USB: Resume Playback brings its list back, and this its picking */
 #define STATE_FILE      ROCKBOX_DIR "/instant_mix.state"
 #define STATE_MAGIC     0x53495752u     /* "RWIS" */
-#define STATE_VERSION   1
+#define STATE_VERSION   2   /* 2: the mix keeps to a genre */
 
 /* songs added at a time; more once fewer than LOW are left after the one
    playing */
@@ -381,6 +381,7 @@ bool instant_mix_start_at(const char *song, unsigned long elapsed,
     {
         volume_of(path);
         mixpick_begin(&trial, &f, seed);
+        mixpick_set_genre(&trial, &f, global_settings.instant_mix_genre);
         n = pick_songs(&trial, &f, AHEAD);
     }
     const uint32_t crc = f.crc, created = f.created, size = f.size;

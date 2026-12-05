@@ -1000,6 +1000,9 @@ struct user_settings
     int resume_rewind;
     bool coverflow_pause; /* Cover Flow pauses the music while it's open */
     bool instant_mix; /* a song from Songs or Search plays its Instant Mix */
+    /* how a mix keeps to its first song's styles: MIXPICK_GENRE_OFF,
+       _BALANCED or _STRICT (instant_mix_file.h), from a version 2 file */
+    int instant_mix_genre;
     bool smart_search; /* Search greys the letters no name goes on with */
 #ifdef HAVE_TAGCACHE
     /* Settings > Music Menu: the sections shown in Music, in its order

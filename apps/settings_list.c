@@ -3078,6 +3078,12 @@ const struct settings_list settings[] = {
        for */
     OFFON_SETTING(0, instant_mix, LANG_INSTANT_MIX, false, "instant mix",
                   instant_mix_setting),
+    /* Balanced: a mix keeps to its song's styles, as Music Sync's file says
+       them, but not so that it runs dry */
+    CHOICE_SETTING(0, instant_mix_genre, LANG_INSTANT_MIX_GENRE, 1,
+                   "instant mix genre", "off,balanced,strict", NULL, 3,
+                   ID2P(LANG_OFF), ID2P(LANG_INSTANT_MIX_BALANCED),
+                   ID2P(LANG_INSTANT_MIX_STRICT)),
 #endif
     OFFON_SETTING(0, coverflow_pause, LANG_COVER_FLOW_PAUSE, true,
                   "cover flow pause", NULL),

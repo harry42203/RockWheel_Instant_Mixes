@@ -25911,3 +25911,59 @@
     hold_button: ""
   </voice>
 </phrase>
+<phrase>
+  id: LANG_INSTANT_MIX_GENRE
+  desc: a setting, under Settings below Instant Mix: how an Instant Mix keeps to the styles (Discogs' genres and styles) of the song it began with, from the Instant Mix file Music Sync writes: Off, Balanced or Strict
+  user: core
+  <source>
+    *: "Instant Mix Genre"
+  </source>
+  <dest>
+    *: "Instant Mix Genre"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_INSTANT_MIX_BALANCED
+  desc: a value of Instant Mix Genre: songs of the first song's styles come first, but others alike in sound still come
+  user: core
+  <source>
+    *: "Balanced"
+  </source>
+  <dest>
+    *: "Balanced"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_INSTANT_MIX_STRICT
+  desc: a value of Instant Mix Genre: songs of the first song's styles only, others only when none of them are near
+  user: core
+  <source>
+    *: "Strict"
+  </source>
+  <dest>
+    *: "Strict"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HINT_INSTANT_MIX_GENRE
+  desc: the hint in the band under Settings while Instant Mix Genre is selected, in three lines at most
+  user: core
+  <source>
+    *: "How a mix keeps to its first song's genre. Needs the Instant Mix file from Music Sync."
+  </source>
+  <dest>
+    *: "How a mix keeps to its first song's genre. Needs the Instant Mix file from Music Sync."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>

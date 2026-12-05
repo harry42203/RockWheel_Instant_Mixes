@@ -32,6 +32,7 @@
 #define TRACK_SIZE  12
 #define INDEX_SIZE  8
 #define ALIKE_SIZE  4
+#define SOUND_SIZE  12
 
 static uint32_t get32(const uint8_t *p)
 {
@@ -55,16 +56,21 @@ static bool read_at(struct mixfile *f, uint32_t off, void *buf, size_t len)
 
 bool mixfile_open(struct mixfile *f, const char *path)
 {
-    uint8_t h[MIXFILE_HEADER];
+    uint8_t h[MIXFILE_HEADER_V2];
     f->fd = open(path, O_RDONLY);
     if (f->fd < 0)
         return false;
     off_t size = lseek(f->fd, 0, SEEK_END);
     f->size = size > 0 && size < 0x7fffffff ? (uint32_t)size : 0;
-    if (!read_at(f, 0, h, sizeof(h)))
+    if (!read_at(f, 0, h, MIXFILE_HEADER))
         goto bad;
-    if (get32(h) != MIXFILE_MAGIC || get32(h + 4) != MIXFILE_VERSION
-        || get32(h + 8) != MIXFILE_HEADER)
+    f->version = get32(h + 4);
+    const uint32_t header = f->version == 2 ? MIXFILE_HEADER_V2 : MIXFILE_HEADER;
+    if (get32(h) != MIXFILE_MAGIC || f->version < 1
+        || f->version > MIXFILE_VERSION || get32(h + 8) != header
+        || (header > MIXFILE_HEADER
+            && !read_at(f, MIXFILE_HEADER, h + MIXFILE_HEADER,
+                        header - MIXFILE_HEADER)))
         goto bad;
     f->count = get32(h + 12);
     f->alike = get32(h + 16);
@@ -75,17 +81,33 @@ bool mixfile_open(struct mixfile *f, const char *path)
     f->paths_size = get32(h + 36);
     f->created = get32(h + 40);
     f->crc = get32(h + 44);
-    /* each table where the one before it ends, and the paths at the file's
+    f->sounds_off = f->styles_off = f->styles_size = f->styles_count = 0;
+    uint32_t end = f->paths_off + f->paths_size;
+    if (f->version == 2)
+    {
+        f->sounds_off = get32(h + 48);
+        f->styles_off = get32(h + 52);
+        f->styles_size = get32(h + 56);
+        f->styles_count = get32(h + 60);
+        /* the sounds where the paths end, the styles' names after them */
+        if (f->sounds_off != end
+            || f->styles_off != f->sounds_off + f->count * SOUND_SIZE
+            || f->styles_count > MIXFILE_MAX_STYLES
+            || f->styles_size < f->styles_count * 2)
+            goto bad;
+        end = f->styles_off + f->styles_size;
+    }
+    /* each table where the one before it ends, and the last at the file's
        end: then no record read through these can be outside the file, and
        a file cut short is known by its size alone */
     if (f->count < 2 || f->count >= MIXFILE_NO_TRACK
         || f->alike < 1 || f->alike > MIXFILE_MAX_ALIKE
-        || f->tracks_off != MIXFILE_HEADER
+        || f->tracks_off != header
         || f->index_off != f->tracks_off + f->count * TRACK_SIZE
         || f->rows_off != f->index_off + f->count * INDEX_SIZE
         || f->paths_off != f->rows_off + f->count * f->alike * ALIKE_SIZE
         || f->paths_size < f->count * 2
-        || f->paths_off + f->paths_size != f->size)
+        || end != f->size)
         goto bad;
     return true;
 bad:
@@ -105,7 +127,7 @@ bool mixfile_check_sum(struct mixfile *f)
 {
     static uint8_t buf[4096];
     uint32_t crc = 0;
-    uint32_t off = MIXFILE_HEADER;
+    uint32_t off = f->tracks_off;   /* (where the header ends) */
     while (off < f->size)
     {
         size_t len = MIN(sizeof(buf), f->size - off);
@@ -153,6 +175,122 @@ bool mixfile_path(struct mixfile *f, unsigned int track, char *buf,
     if (!read_at(f, f->paths_off + t.path_off, buf, len))
         return false;
     return memchr(buf, '\0', len) != NULL && buf[0] == '/';
+}
+
+bool mixfile_sound(struct mixfile *f, unsigned int track,
+                   struct mixfile_sound *out)
+{
+    uint8_t r[SOUND_SIZE];
+    if (f->version < 2 || track >= f->count
+        || !read_at(f, f->sounds_off + track * SOUND_SIZE, r, sizeof(r)))
+        return false;
+    for (int i = 0; i < 3; i++)
+    {
+        out->style[i] = get16(r + 2 * i);
+        out->p[i] = r[6 + i];
+        if (out->style[i] != MIXFILE_NO_STYLE
+            && out->style[i] >= f->styles_count)
+            out->style[i] = MIXFILE_NO_STYLE;
+    }
+    out->dance = r[9];
+    out->bpm10 = get16(r + 10);
+    return out->style[0] != MIXFILE_NO_STYLE;
+}
+
+/* The styles' names, read in pieces: each call goes through them from the
+   first, so it's for the few times a name is shown (a mix's name), and
+   once a file for their genres */
+static bool each_style(struct mixfile *f,
+                       bool (*fn)(unsigned int style, const char *name,
+                                  void *data),
+                       void *data)
+{
+    static uint8_t buf[512];
+    char name[96];
+    size_t len = 0;
+    unsigned int style = 0;
+    uint32_t off = 0;
+    while (off < f->styles_size && style < f->styles_count)
+    {
+        size_t n = MIN(sizeof(buf), f->styles_size - off);
+        if (!read_at(f, f->styles_off + off, buf, n))
+            return false;
+        for (size_t i = 0; i < n; i++)
+        {
+            if (buf[i])
+            {
+                if (len < sizeof(name) - 1)
+                    name[len++] = buf[i];
+                continue;
+            }
+            name[len] = '\0';
+            if (fn(style++, name, data))
+                return true;
+            len = 0;
+        }
+        off += n;
+    }
+    return false;
+}
+
+struct style_find { unsigned int style; char *buf; size_t size; bool only; };
+
+static bool style_found(unsigned int style, const char *name, void *data)
+{
+    struct style_find *w = data;
+    if (style != w->style)
+        return false;
+    const char *s = name;
+    if (w->only)
+    {
+        const char *sep = strstr(name, "---");
+        if (sep)
+            s = sep + 3;
+    }
+    strlcpy(w->buf, s, w->size);
+    return true;
+}
+
+bool mixfile_style_name(struct mixfile *f, unsigned int style, char *buf,
+                        size_t size, bool style_only)
+{
+    struct style_find w = { style, buf, size, style_only };
+    if (f->version < 2 || style >= f->styles_count || size < 2)
+        return false;
+    return each_style(f, style_found, &w);
+}
+
+/* each style's genre, for the file last asked about: known again by its
+   sum and date, made once */
+static uint32_t genres[MIXFILE_MAX_STYLES];
+static uint32_t genres_crc, genres_created;
+static bool genres_made;
+
+static bool note_genre(unsigned int style, const char *name, void *data)
+{
+    (void)data;
+    const char *sep = strstr(name, "---");
+    size_t len = sep ? (size_t)(sep - name) : strlen(name);
+    uint32_t h = 0x811C9DC5u;
+    for (size_t i = 0; i < len; i++)
+        h = (h ^ (uint8_t)name[i]) * 0x01000193u;
+    genres[style] = h ? h : 1;
+    return false;
+}
+
+uint32_t mixfile_style_genre(struct mixfile *f, unsigned int style)
+{
+    if (f->version < 2 || style >= f->styles_count)
+        return 0;
+    if (!genres_made || genres_crc != f->crc || genres_created != f->created)
+    {
+        memset(genres, 0, sizeof(genres));
+        each_style(f, note_genre, NULL);
+        genres_crc = f->crc;
+        genres_created = f->created;
+        genres_made = true;
+    }
+    return genres[style];
 }
 
 int mixfile_find(struct mixfile *f, const char *path)
@@ -227,6 +365,8 @@ static const unsigned int recent_weight[MIXPICK_RECENT] = { 100, 60, 35 };
 /* how many of the nearest are weighed with their artists and titles, and how
    many of those the next is drawn from */
 #define LOOK                24
+/* kept to the seed's styles: further down the nearest, for its own */
+#define LOOK_GENRE          96
 /* once nothing new is left near, a song may come again after this many */
 #define AGAIN_AFTER         8
 #define DRAW                3
@@ -295,6 +435,69 @@ void mixpick_begin(struct mixpick *p, struct mixfile *f, unsigned int seed)
     mixpick_take(p, seed, &t);
 }
 
+void mixpick_set_genre(struct mixpick *p, struct mixfile *f, int genre)
+{
+    p->genre = MIXPICK_GENRE_OFF;
+    p->seed_sound = mixfile_sound(f, p->seed, &p->sound);
+    if (!p->seed_sound)
+        return;
+    for (int i = 0; i < 3; i++)
+        p->seed_genre[i] = p->sound.style[i] == MIXFILE_NO_STYLE ? 0
+                           : mixfile_style_genre(f, p->sound.style[i]);
+    p->genre = genre;
+}
+
+/* How much a song is of the seed's styles, 0 to 100: for each of its
+   styles, as likely as both have it, over all the seed's; Balanced counts
+   another style of one of the seed's genres half (Shoegaze's Dream Pop,
+   both Rock), Strict not at all. -1 if either has no styles. */
+static int style_share(const struct mixpick *p, struct mixfile *f,
+                       unsigned int track)
+{
+    struct mixfile_sound c;
+    if (!p->seed_sound || !mixfile_sound(f, track, &c))
+        return -1;
+    unsigned int got = 0, all = 0;
+    for (int j = 0; j < 3; j++)
+        if (p->sound.style[j] != MIXFILE_NO_STYLE)
+            all += p->sound.p[j];
+    for (int i = 0; i < 3; i++)
+    {
+        if (c.style[i] == MIXFILE_NO_STYLE)
+            continue;
+        const uint32_t genre = mixfile_style_genre(f, c.style[i]);
+        unsigned int best = 0;
+        for (int j = 0; j < 3; j++)
+        {
+            if (p->sound.style[j] == MIXFILE_NO_STYLE)
+                continue;
+            unsigned int both = MIN(c.p[i], p->sound.p[j]);
+            if (c.style[i] == p->sound.style[j])
+                best = MAX(best, both);
+            else if (genre && genre == p->seed_genre[j]
+                     && p->genre != MIXPICK_GENRE_STRICT)
+                best = MAX(best, both / 2);
+        }
+        got += best;
+    }
+    return all ? (int)MIN(100u, got * 100u / all) : -1;
+}
+
+/* a song's score, kept to the seed's styles as the mix's setting has it:
+   one of another style keeps 40% of it, Balanced, or 2%, Strict, so that
+   it comes only when nothing of the seed's styles is near */
+static uint32_t genre_weighed(const struct mixpick *p, struct mixfile *f,
+                              unsigned int track, uint32_t score)
+{
+    if (p->genre == MIXPICK_GENRE_OFF)
+        return score;
+    int share = style_share(p, f, track);
+    if (share < 0)
+        return score;
+    const unsigned int floor = p->genre == MIXPICK_GENRE_STRICT ? 2 : 40;
+    return score / 100 * (floor + (100 - floor) * (unsigned int)share / 100);
+}
+
 /* the song taken among the last n, as another file or the same */
 static bool title_recent(const struct mixpick *p, uint32_t title, int n)
 {
@@ -352,7 +555,8 @@ static int choose(struct mixpick *p, struct mixfile *f, int n, int titles,
     struct cand best[DRAW];
     struct mixfile_track best_t[DRAW];
     int found = 0, looked = 0;
-    for (int i = 0; i < n && looked < LOOK; i++)
+    const int look = p->genre != MIXPICK_GENRE_OFF ? LOOK_GENRE : LOOK;
+    for (int i = 0; i < n && looked < look; i++)
     {
         struct mixfile_track t;
         const unsigned int track = cands[i].track;
@@ -360,7 +564,7 @@ static int choose(struct mixpick *p, struct mixfile *f, int n, int titles,
             || title_recent(p, t.title, titles))
             continue;
         looked++;
-        uint32_t score = cands[i].score;
+        uint32_t score = genre_weighed(p, f, track, cands[i].score);
         if (t.artist != MIXFILE_NO_ARTIST)
         {
             if (t.artist == p->artists[0])

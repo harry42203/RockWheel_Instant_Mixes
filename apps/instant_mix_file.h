@@ -24,14 +24,19 @@
 
 /* The Instant Mix file: for each song a computer's harmonie analysed, the
    songs of the iPod that sound most like it, the most alike first. It's made
-   by tools/instant_mix.py, whose comment has its layout; this reads it a
+   by tools/instant_mix.py, whose comment has its layout (version 1), or by
+   Music Sync, which adds each song's styles, tempo and danceability
+   (version 2: musicsync/instantmix.py has its layout); this reads it a
    record at a time, never all of it, and checks every place it reads is
    within it, so that a file cut short or damaged is no more than a song
    that isn't in it. */
 
 #define MIXFILE_MAGIC      0x4D495752u  /* "RWIM" */
-#define MIXFILE_VERSION    1
-#define MIXFILE_HEADER     48
+#define MIXFILE_VERSION    2            /* the newest read: 1 and 2 */
+#define MIXFILE_HEADER     48           /* version 1's header */
+#define MIXFILE_HEADER_V2  64
+#define MIXFILE_NO_STYLE   0xFFFFu
+#define MIXFILE_MAX_STYLES 1024
 #define MIXFILE_NO_TRACK   0xFFFFu
 #define MIXFILE_NO_ARTIST  0xFFFFu
 #define MIXFILE_MAX_ALIKE  200          /* the most the tool lists a song */
@@ -45,6 +50,18 @@ struct mixfile
     uint32_t created;       /* when it was made, for knowing it again */
     uint32_t crc;           /* zlib's CRC-32 of all after the header */
     uint32_t size;          /* of the file */
+    uint32_t version;
+    /* version 2: each song's sound, and the styles' names; 0 in version 1 */
+    uint32_t sounds_off, styles_off, styles_size, styles_count;
+};
+
+/* a song's sound (version 2): its three likeliest styles and how likely */
+struct mixfile_sound
+{
+    uint16_t style[3];      /* MIXFILE_NO_STYLE: none */
+    uint8_t p[3];           /* 255 certain */
+    uint8_t dance;          /* danceability, 255 the most */
+    uint16_t bpm10;         /* tempo in tenths of a beat a minute */
 };
 
 struct mixfile_track
@@ -82,6 +99,17 @@ bool mixfile_path(struct mixfile *f, unsigned int track, char *buf,
 int mixfile_alike(struct mixfile *f, unsigned int track,
                   struct mixfile_alike *out);
 
+/* a song's sound; false in a version 1 file, or for a song without one */
+bool mixfile_sound(struct mixfile *f, unsigned int track,
+                   struct mixfile_sound *out);
+/* a style's name as Discogs has it ("Rock---Shoegaze"), into buf, and its
+   style alone ("Shoegaze") if style_only; false if there's no such style */
+bool mixfile_style_name(struct mixfile *f, unsigned int style, char *buf,
+                        size_t size, bool style_only);
+/* a number for a style's genre ("Rock" of "Rock---Shoegaze"), the same for
+   the styles of one genre; 0 for none */
+uint32_t mixfile_style_genre(struct mixfile *f, unsigned int style);
+
 /* FNV-1a of a path, its A to Z as a to z, as the tool has it */
 uint32_t mixfile_path_hash(const char *path);
 
@@ -97,9 +125,22 @@ uint32_t mixfile_path_hash(const char *path);
 /* the songs not to come again as another file */
 #define MIXPICK_TITLES  32
 
+/* how a mix keeps to the styles of the song it began with
+   (Settings › Music › Instant Mix Genre) */
+enum
+{
+    MIXPICK_GENRE_OFF = 0,      /* by sound alone */
+    MIXPICK_GENRE_BALANCED,     /* songs of its styles first */
+    MIXPICK_GENRE_STRICT,       /* others only when none of its are near */
+};
+
 struct mixpick
 {
     uint16_t seed;
+    uint8_t genre;                      /* MIXPICK_GENRE_... */
+    bool seed_sound;                    /* the seed's sound is known */
+    struct mixfile_sound sound;         /* the seed's */
+    uint32_t seed_genre[3];             /* its styles' genres */
     uint16_t recent[MIXPICK_RECENT];    /* the last picked first */
     uint16_t artists[MIXPICK_RECENT];   /* theirs */
     uint32_t titles[MIXPICK_TITLES];    /* a ring of the songs' keys */
@@ -109,6 +150,9 @@ struct mixpick
 
 /* A mix begun at seed */
 void mixpick_begin(struct mixpick *p, struct mixfile *f, unsigned int seed);
+/* After mixpick_begin(): how the mix keeps to its first song's styles. In a
+   version 1 file, or for a seed without styles, it's by sound alone. */
+void mixpick_set_genre(struct mixpick *p, struct mixfile *f, int genre);
 /* Taken as picked: the next is like it */
 void mixpick_take(struct mixpick *p, unsigned int track,
                   const struct mixfile_track *t);
