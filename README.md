@@ -69,6 +69,12 @@ Pick a song and RockWheel keeps playing songs that sound like it, for as long as
 
 Hold Select on a song anywhere (Music's lists, Search, a playlist, Up Next or Cover Flow) and choose **Start Instant Mix**. Turn on **Instant Mix** in Settings, under Shuffle and Repeat, and choosing a song in Songs or Search starts its mix straight away. The same switch is in the Now Playing menu, with **Start Instant Mix** for the song playing. A mix is an ordinary list in Up Next: Play Next and Play Last work in it, and it goes on after a restart. Songs harmonie hasn't analysed play as they always have.
 
+**Instant Mix Genre**, under Instant Mix, keeps a mix to the music it started from. **Balanced** stays with the song's style and its genre's other styles, and moves on when they run short. **Strict** stays with the song's own styles as long as there are any. **Off** goes by sound alone. To keep a mix you like, hold Select in Now Playing while it plays and choose **Save Mix as Playlist**. RockWheel suggests a name from the mix's styles, such as "Shoegaze Mix" or "Shoegaze & Dream Pop Mix".
+
+**Daily Mixes** are made on the iPod every day: one for each style you play most, up to six, such as "Daily Mix · Post-Punk". Each mixes songs you've played in that style with songs like them that you haven't played yet. They're in Playlists › Unsynced › Daily Mixes, and each day's replace the day before's. **Refresh Daily Mixes**, in Settings under Instant Mix Genre, makes a new set straight away.
+
+The genre setting, saved mixes' names and Daily Mixes need the file [Music Sync](https://github.com/harry42203/music-sync) writes at each sync, which has the songs' styles. The file from `tools/instant_mix.py` doesn't.
+
 ## Podcasts and audiobooks
 
 Episodes and audiobooks can play up to twice as fast. You can sort shows by name or by their newest episode. Episodes you sideloaded can be deleted on the iPod, one at a time or all of a show's played episodes at once.
